@@ -35,6 +35,7 @@ import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.OptIn;
+import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
@@ -369,7 +370,11 @@ public class MainActivity extends Activity {
                 .setLoadControl(new DefaultLoadControl.Builder()
                         .setBufferDurationsMs(15000, 50000, 2500, 5000)
                         .setPrioritizeTimeOverSizeThresholds(true).build())
+                // a phone: pause for a phone call, or for another app that takes the sound, instead of playing over it
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
                 .build();
+        player.setHandleAudioBecomingNoisy(true);   // headphones pulled out: pause, do not play out loud
         player.setSeekParameters(live ? SeekParameters.DEFAULT : SeekParameters.CLOSEST_SYNC);   // seeks land at once
         player.addAnalyticsListener(new androidx.media3.exoplayer.analytics.AnalyticsListener() {
             long[] under = new long[4]; int ui = 0;
