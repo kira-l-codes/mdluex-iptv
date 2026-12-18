@@ -22,6 +22,9 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.SurfaceView;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -88,6 +91,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.TRANSPARENT);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        hideSystemBars();
         // phones with a notch / camera hole: tell the page where it is (as a share of the screen), so nothing is drawn
         // under it. Devices without one report 0 and look exactly as before.
         root.setOnApplyWindowInsetsListener((v, ins) -> {
@@ -148,6 +152,36 @@ public class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::sendBack);
         }
+    }
+
+    /**
+     * Full screen: the app draws its own top and bottom bars, so on a phone the status and navigation bars must not
+     * be drawn over them (from Android 15 the app is edge to edge whether it asks or not). A swipe shows the bars
+     * for a moment, then they go again. A TV has no system bars, so nothing changes there.
+     */
+    private void hideSystemBars() {
+        Window w = getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            w.setDecorFitsSystemWindows(false);
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.systemBars());
+            }
+        } else {
+            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();   // the bars can come back after a swipe or a dialog: put them away again
     }
 
     private volatile String cutout = "{\"l\":0,\"t\":0,\"r\":0,\"b\":0}";
